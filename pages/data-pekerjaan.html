@@ -4,7 +4,8 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Data Pekerjaan - PLN UP3 Kudus</title><link rel="stylesheet" href="../assets/style.css">
 </head>
-<body><div class="app">
+<body>
+<div class="app">
   <aside class="sidebar">
     <div class="logo">PLN <span>UP3 KUDUS</span></div><div class="menu-title">MENU UTAMA</div>
     <nav class="menu">
@@ -15,11 +16,39 @@
   <main class="main">
     <header class="topbar"><h3>⚡ Sistem Monitoring Pekerjaan</h3><div class="user">ADMIN PLN</div></header>
     <section class="content">
-      <div class="heading"><div><h1>Data Pekerjaan</h1><p>Kelola data pekerjaan distribusi PLN UP3 Kudus</p></div><div class="date" data-date></div></div>
+      <div class="heading">
+        <div><h1>Data Pekerjaan</h1><p>Tambah, cari, ubah, dan pantau pekerjaan distribusi</p></div>
+        <div class="heading-actions"><div class="date" data-date></div><button class="button button-primary" id="addJobButton" type="button">＋ Tambah Pekerjaan</button></div>
+      </div>
       <div class="table-panel">
-        <div class="table-head"><h3>Daftar Pekerjaan</h3><input class="search" id="cari" type="text" placeholder="Cari pekerjaan / ULP..." oninput="filterTable()"></div>
-        <table id="tabel"><thead><tr><th>No</th><th>Nama Pekerjaan</th><th>ULP</th><th>Tanggal</th><th>Status</th></tr></thead><tbody><tr class="empty-state"><td colspan="5">Belum ada data pekerjaan.</td></tr></tbody></table>
+        <div class="table-head"><div><h3>Daftar Pekerjaan</h3><p class="muted" id="jobListHint">Data tersimpan di browser ini</p></div></div>
+        <div class="filter-row">
+          <input class="search" id="cari" type="search" placeholder="Cari nama pekerjaan...">
+          <select class="field-control" id="filterUlp" data-filter-ulp aria-label="Filter ULP"></select>
+          <select class="field-control" id="filterStatus" aria-label="Filter status"></select>
+        </div>
+        <div class="table-scroll">
+          <table id="tabel"><thead><tr><th>No</th><th>Nama Pekerjaan</th><th>ULP</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="jobRows"></tbody></table>
+        </div>
       </div>
     </section><div class="footer">© 2026 PLN UP3 Kudus | Dashboard Latihan</div>
   </main>
-</div><script src="../assets/app.js"></script></body></html>
+</div>
+<div class="modal-backdrop" id="jobModal" hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle">
+    <div class="modal-header"><div><h2 id="jobModalTitle">Tambah Pekerjaan</h2><p>Lengkapi detail pekerjaan di bawah ini.</p></div><button class="icon-button" id="closeJobDialog" type="button" aria-label="Tutup">×</button></div>
+    <form id="jobForm">
+      <input id="jobId" type="hidden">
+      <label class="form-field"><span>Nama Pekerjaan</span><input id="jobName" class="field-control" type="text" maxlength="120" placeholder="Contoh: Pemeliharaan gardu induk" required></label>
+      <div class="form-grid">
+        <label class="form-field"><span>ULP</span><select id="jobUlp" class="field-control" required><option value="">Pilih ULP</option><option>Kudus Kota</option><option>Juwana</option><option>Jepara</option><option>Pati</option></select></label>
+        <label class="form-field"><span>Tanggal</span><input id="jobDate" class="field-control" type="date" required></label>
+      </div>
+      <label class="form-field"><span>Status</span><select id="jobStatus" class="field-control"><option>Belum dikerjakan</option><option>Dalam proses</option><option>Selesai</option></select></label>
+      <div class="modal-actions"><button class="button button-outline" id="cancelJobDialog" type="button">Batal</button><button class="button button-primary" type="submit">Simpan Pekerjaan</button></div>
+    </form>
+  </section>
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

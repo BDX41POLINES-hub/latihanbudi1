@@ -10,8 +10,25 @@
   <main class="main">
     <header class="topbar"><h3>⚡ Sistem Monitoring Pekerjaan</h3><div class="user">ADMIN PLN</div></header>
     <section class="content">
-      <div class="heading"><div><h1>Rekap Pekerjaan</h1><p>Ringkasan pekerjaan berdasarkan periode dan ULP</p></div><div class="date" data-date></div></div>
-      <div class="placeholder-panel"><div class="placeholder-state"><strong>Belum ada rekap pekerjaan</strong><span>Data rekap akan ditampilkan di halaman ini.</span></div></div>
+      <div class="heading"><div><h1>Rekap Pekerjaan</h1><p>Pantau ringkasan pekerjaan berdasarkan periode dan ULP</p></div><div class="date" data-date></div></div>
+      <div class="table-panel recap-filters">
+        <h3>Filter Periode</h3>
+        <div class="filter-row">
+          <label class="form-field"><span>Dari tanggal</span><input id="recapStart" class="field-control" type="date"></label>
+          <label class="form-field"><span>Sampai tanggal</span><input id="recapEnd" class="field-control" type="date"></label>
+          <label class="form-field"><span>ULP</span><select id="recapUlp" class="field-control" data-filter-ulp></select></label>
+        </div>
+      </div>
+      <div class="cards recap-cards">
+        <div class="card"><div class="card-label">Total Pekerjaan</div><div class="card-value blue" data-recap="total">0</div></div>
+        <div class="card"><div class="card-label">Selesai</div><div class="card-value blue" data-recap="done">0</div></div>
+        <div class="card"><div class="card-label">Dalam Proses</div><div class="card-value blue" data-recap="process">0</div></div>
+        <div class="card"><div class="card-label">Belum Dikerjakan</div><div class="card-value blue" data-recap="pending">0</div></div>
+      </div>
+      <div class="table-panel">
+        <div class="table-head"><h3>Ringkasan per ULP</h3></div>
+        <div class="table-scroll"><table><thead><tr><th>ULP</th><th>Total</th><th>Selesai</th><th>Dalam Proses</th></tr></thead><tbody id="recapRows"></tbody></table></div>
+      </div>
     </section><div class="footer">© 2026 PLN UP3 Kudus | Dashboard Latihan</div>
   </main>
 </div><script src="../assets/app.js"></script></body></html>

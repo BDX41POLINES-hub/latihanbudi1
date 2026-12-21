@@ -10,8 +10,26 @@
   <main class="main">
     <header class="topbar"><h3>⚡ Sistem Monitoring Pekerjaan</h3><div class="user">ADMIN PLN</div></header>
     <section class="content">
-      <div class="heading"><div><h1>Pengaturan</h1><p>Konfigurasi aplikasi monitoring pekerjaan</p></div><div class="date" data-date></div></div>
-      <div class="placeholder-panel"><div class="placeholder-state"><strong>Pengaturan belum tersedia</strong><span>Opsi pengaturan akun dan sistem akan ditambahkan di sini.</span></div></div>
+      <div class="heading"><div><h1>Pengaturan</h1><p>Kelola profil tampilan dan cadangan data aplikasi</p></div><div class="date" data-date></div></div>
+      <div class="settings-grid">
+        <section class="table-panel settings-card">
+          <div class="settings-icon">⚙</div><h3>Profil Pengguna</h3><p class="muted">Nama ini ditampilkan di bagian atas aplikasi.</p>
+          <form id="settingsForm">
+            <label class="form-field"><span>Nama pengguna</span><input id="adminName" class="field-control" type="text" maxlength="40" required></label>
+            <button class="button button-primary" type="submit">Simpan Profil</button>
+          </form>
+        </section>
+        <section class="table-panel settings-card">
+          <div class="settings-icon">▣</div><h3>Data dan Cadangan</h3><p class="muted">Tersimpan di browser ini: <strong id="settingsJobCount">0</strong> pekerjaan.</p>
+          <div class="settings-actions">
+            <button class="button button-outline" id="backupData" type="button">Unduh Cadangan</button>
+            <label class="button button-outline file-button" for="restoreData">Pulihkan Cadangan</label>
+            <input id="restoreData" class="visually-hidden" type="file" accept="application/json,.json">
+            <button class="button button-danger" id="clearData" type="button">Hapus Semua Pekerjaan</button>
+          </div>
+          <p class="storage-note">Simpan file cadangan secara berkala. Data browser ini tidak tersinkron otomatis ke perangkat lain.</p>
+        </section>
+      </div>
     </section><div class="footer">© 2026 PLN UP3 Kudus | Dashboard Latihan</div>
   </main>
 </div><script src="../assets/app.js"></script></body></html>

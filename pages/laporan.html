@@ -10,8 +10,21 @@
   <main class="main">
     <header class="topbar"><h3>⚡ Sistem Monitoring Pekerjaan</h3><div class="user">ADMIN PLN</div></header>
     <section class="content">
-      <div class="heading"><div><h1>Laporan</h1><p>Hasil laporan dan ekspor data pekerjaan</p></div><div class="date" data-date></div></div>
-      <div class="placeholder-panel"><div class="placeholder-state"><strong>Belum ada laporan</strong><span>Pilih periode dan ULP untuk membuat laporan.</span></div></div>
+      <div class="heading"><div><h1>Laporan</h1><p>Filter dan unduh laporan pekerjaan dalam format CSV</p></div><div class="date" data-date></div></div>
+      <div class="table-panel report-filters">
+        <h3>Filter Laporan</h3>
+        <div class="filter-row">
+          <label class="form-field"><span>Dari tanggal</span><input id="reportStart" class="field-control" type="date"></label>
+          <label class="form-field"><span>Sampai tanggal</span><input id="reportEnd" class="field-control" type="date"></label>
+          <label class="form-field"><span>ULP</span><select id="reportUlp" class="field-control" data-filter-ulp></select></label>
+          <label class="form-field"><span>Status</span><select id="reportStatus" class="field-control"></select></label>
+          <button class="button button-primary report-download" id="exportCsv" type="button">↓ Unduh CSV</button>
+        </div>
+      </div>
+      <div class="table-panel">
+        <div class="table-head"><h3>Pratinjau Laporan</h3><span class="muted" id="reportCount">0 pekerjaan ditemukan</span></div>
+        <div class="table-scroll"><table><thead><tr><th>No</th><th>Nama Pekerjaan</th><th>ULP</th><th>Tanggal</th><th>Status</th></tr></thead><tbody id="reportRows"></tbody></table></div>
+      </div>
     </section><div class="footer">© 2026 PLN UP3 Kudus | Dashboard Latihan</div>
   </main>
 </div><script src="../assets/app.js"></script></body></html>
