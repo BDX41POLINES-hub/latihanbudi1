@@ -127,9 +127,20 @@ td{border-bottom-color:#e1edf6}
 .file-button{font-family:Arial,sans-serif}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .storage-note{padding:11px 12px;border-left:3px solid #38a8d7;border-radius:5px;background:#eef8fd;color:#45677f;font-size:12px}
+.google-settings-card{grid-column:1/-1}
+.google-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:17px 0}
+.google-connection-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:9px}
+.sync-status{margin:0 0 14px;padding:10px 12px;border:1px solid #b8dfc7;border-radius:8px;background:#f0fbf4;color:#21643d;font-size:12px;line-height:1.5}
+.sync-status.is-error{border-color:#f0b5b8;background:#fff1f2;color:#a21c2b}
+.sync-trigger{white-space:nowrap}
+.button:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.setup-details{margin:14px 0;color:#315d7e;font-size:12px}
+.setup-details summary{cursor:pointer;font-weight:600}
+.setup-details ol{padding-left:20px;line-height:1.6}
+.google-settings-card code{padding:2px 5px;border-radius:4px;background:#e4f0f8;color:#16466e}
 .toast{position:fixed;z-index:30;right:22px;bottom:22px;max-width:min(420px,calc(100vw - 32px));padding:13px 17px;border:1px solid #a9ddc0;border-radius:10px;background:#effcf4;color:#17633a;box-shadow:0 10px 30px #102f5526;font-size:13px;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
 .toast.is-visible{opacity:1;transform:translateY(0)}
 .toast.error{border-color:#f0b5b8;background:#fff1f2;color:#a21c2b}
 .donut:after{content:attr(data-total)}
 @media(max-width:950px){.settings-grid{grid-template-columns:1fr}}
-@media(max-width:600px){.heading-actions{width:100%}.heading-actions .date{flex:1}.heading-actions .button{flex:1}.filter-row>.field-control{flex:1 1 145px}.form-grid{grid-template-columns:1fr}.modal-card{padding:19px}.modal-actions .button{flex:1}.settings-actions>*{flex:1 1 140px}}
+@media(max-width:600px){.heading-actions{width:100%}.heading-actions .date{flex:1}.heading-actions .button{flex:1}.filter-row>.field-control{flex:1 1 145px}.form-grid{grid-template-columns:1fr}.modal-card{padding:19px}.modal-actions .button{flex:1}.settings-actions>*{flex:1 1 140px}.google-settings-form{grid-template-columns:1fr}.google-connection-actions>*{flex:1 1 150px}.topbar h3{font-size:13px}.topbar{gap:7px}.sync-trigger{padding:7px;font-size:11px}}

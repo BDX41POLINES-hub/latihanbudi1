@@ -1,10 +1,25 @@
 const STORAGE_KEY = "pln-up3-monitoring-v1";
 const ULP_LIST = ["Kudus Kota", "Juwana", "Jepara", "Pati"];
 const STATUS_LIST = ["Belum dikerjakan", "Dalam proses", "Selesai"];
-const EMPTY_STATE = { jobs: [], settings: { adminName: "ADMIN PLN" } };
+const SHEETS_TAB_NAME = "Pekerjaan";
+const SHEETS_HEADERS = ["ID", "Nama Pekerjaan", "ULP", "Tanggal", "Status"];
+const GOOGLE_IDENTITY_SCRIPT = "https://accounts.google.com/gsi/client";
+const SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets/";
+const EMPTY_STATE = {
+  jobs: [],
+  settings: {
+    adminName: "ADMIN PLN",
+    google: { clientId: "", spreadsheetId: "" }
+  }
+};
 let state;
 let toastTimer;
 let dialogOpener;
+let googleIdentityPromise;
+let googleAccessToken = "";
+let googleAccessTokenExpiresAt = 0;
+let sheetStatusMessage = "";
+let sheetStatusError = false;
 
 function showToast(message, type) {
   let toast = document.getElementById("toast");
@@ -37,9 +52,29 @@ function isValidJob(job) {
     date.getDate() === parts[2];
 }
 
+function normalizeSettings(settings) {
+  if (!settings || typeof settings.adminName !== "string" ||
+      !settings.adminName.trim() || settings.adminName.length > 40) {
+    throw new Error("Format pengaturan aplikasi tidak sesuai.");
+  }
+  const google = settings.google || {};
+  if (typeof google !== "object" || Array.isArray(google) ||
+      (typeof google.clientId !== "undefined" && typeof google.clientId !== "string") ||
+      (typeof google.spreadsheetId !== "undefined" && typeof google.spreadsheetId !== "string")) {
+    throw new Error("Format pengaturan Google Sheets tidak sesuai.");
+  }
+  return {
+    adminName: settings.adminName,
+    google: {
+      clientId: google.clientId || "",
+      spreadsheetId: google.spreadsheetId || ""
+    }
+  };
+}
+
 function readState() {
   const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) return { jobs: [], settings: { adminName: EMPTY_STATE.settings.adminName } };
+  if (!raw) return JSON.parse(JSON.stringify(EMPTY_STATE));
   const parsed = JSON.parse(raw);
   if (!parsed || !Array.isArray(parsed.jobs) ||
       parsed.jobs.some(function(job) { return !isValidJob(job); }) ||
@@ -48,7 +83,10 @@ function readState() {
       !parsed.settings.adminName.trim() || parsed.settings.adminName.length > 40) {
     throw new Error("Format data penyimpanan tidak sesuai.");
   }
-  return parsed;
+  return {
+    jobs: parsed.jobs,
+    settings: normalizeSettings(parsed.settings)
+  };
 }
 
 function persist(nextState) {
@@ -60,6 +98,326 @@ function persist(nextState) {
     console.error("Gagal menyimpan data aplikasi:", error);
     showToast("Data gagal disimpan. Periksa ruang dan izin penyimpanan browser.", "error");
     return false;
+  }
+}
+
+function hasGoogleConfiguration(settings) {
+  return settings && settings.clientId && settings.spreadsheetId;
+}
+
+function normalizeSpreadsheetId(value) {
+  const text = value.trim();
+  const match = text.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
+  return match ? match[1] : text;
+}
+
+function setSheetStatus(message, isError) {
+  sheetStatusMessage = message;
+  sheetStatusError = Boolean(isError);
+  const element = document.getElementById("sheetSyncStatus");
+  if (!element) return;
+  element.textContent = message;
+  element.className = "sync-status" + (sheetStatusError ? " is-error" : "");
+}
+
+function loadGoogleIdentity() {
+  if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+    return Promise.resolve();
+  }
+  if (googleIdentityPromise) return googleIdentityPromise;
+  googleIdentityPromise = new Promise(function(resolve, reject) {
+    const script = document.createElement("script");
+    script.src = GOOGLE_IDENTITY_SCRIPT;
+    script.async = true;
+    script.onload = function() {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        resolve();
+      } else {
+        googleIdentityPromise = null;
+        reject(new Error("Layanan Google Identity tidak berhasil dimuat."));
+      }
+    };
+    script.onerror = function() {
+      googleIdentityPromise = null;
+      reject(new Error("Tidak dapat memuat layanan Google Identity."));
+    };
+    document.head.appendChild(script);
+  });
+  return googleIdentityPromise;
+}
+
+function requestGoogleAccessToken(clientId) {
+  if (googleAccessToken && Date.now() < googleAccessTokenExpiresAt - 60000) {
+    return Promise.resolve(googleAccessToken);
+  }
+  if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+    return Promise.reject(new Error("Layanan Google belum siap. Buka Pengaturan dan coba lagi."));
+  }
+  return new Promise(function(resolve, reject) {
+    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: "https://www.googleapis.com/auth/spreadsheets",
+      callback: function(response) {
+        if (response.error || !response.access_token) {
+          reject(new Error(response.error_description || response.error || "Otorisasi Google gagal."));
+          return;
+        }
+        googleAccessToken = response.access_token;
+        googleAccessTokenExpiresAt = Date.now() + Number(response.expires_in || 3600) * 1000;
+        resolve(googleAccessToken);
+      },
+      error_callback: function(error) {
+        reject(new Error(error.message || "Jendela otorisasi Google tidak dapat dibuka."));
+      }
+    });
+    tokenClient.requestAccessToken({ prompt: "" });
+  });
+}
+
+async function googleSheetsRequest(url, token, options) {
+  const requestOptions = Object.assign({}, options || {});
+  requestOptions.headers = Object.assign({}, requestOptions.headers || {}, {
+    Authorization: "Bearer " + token
+  });
+  if (requestOptions.body) requestOptions.headers["Content-Type"] = "application/json";
+  let response;
+  try {
+    response = await fetch(url, requestOptions);
+  } catch (error) {
+    throw new Error("Koneksi ke Google Sheets gagal: " + error.message);
+  }
+  const responseText = await response.text();
+  let result = {};
+  if (responseText) {
+    try {
+      result = JSON.parse(responseText);
+    } catch (error) {
+      throw new Error("Respons Google Sheets tidak dapat dibaca.");
+    }
+  }
+  if (!response.ok) {
+    const message = result.error && result.error.message;
+    throw new Error("Google Sheets (" + response.status + "): " +
+      (message || response.statusText || "permintaan gagal."));
+  }
+  return result;
+}
+
+function googleSpreadsheetUrl(spreadsheetId) {
+  return SHEETS_API + encodeURIComponent(spreadsheetId);
+}
+
+function googleValuesUrl(spreadsheetId, range, action) {
+  return googleSpreadsheetUrl(spreadsheetId) + "/values/" +
+    encodeURIComponent("'" + SHEETS_TAB_NAME + "'!" + range) + (action || "");
+}
+
+async function ensureGoogleSheet(token, spreadsheetId) {
+  const baseUrl = googleSpreadsheetUrl(spreadsheetId);
+  const metadata = await googleSheetsRequest(
+    baseUrl + "?fields=" + encodeURIComponent("sheets.properties.title"),
+    token,
+    { method: "GET" }
+  );
+  const sheets = metadata.sheets || [];
+  const exists = sheets.some(function(sheet) {
+    return sheet.properties && sheet.properties.title === SHEETS_TAB_NAME;
+  });
+  if (!exists) {
+    await googleSheetsRequest(baseUrl + ":batchUpdate", token, {
+      method: "POST",
+      body: JSON.stringify({
+        requests: [{ addSheet: { properties: { title: SHEETS_TAB_NAME } } }]
+      })
+    });
+  }
+}
+
+function sheetDateToInput(value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000);
+    return date.toISOString().slice(0, 10);
+  }
+  const text = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const localDate = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (localDate) {
+    return localDate[3] + "-" + localDate[2].padStart(2, "0") + "-" +
+      localDate[1].padStart(2, "0");
+  }
+  return "";
+}
+
+function parseGoogleSheetRows(values) {
+  if (!values.length) return { hasHeader: false, jobs: [] };
+  if (!SHEETS_HEADERS.every(function(header, index) {
+    return values[0][index] === header;
+  })) {
+    throw new Error('Tab "' + SHEETS_TAB_NAME + '" harus memakai kolom: ' + SHEETS_HEADERS.join(", ") + ".");
+  }
+  const jobs = [];
+  const ids = new Set();
+  values.slice(1).forEach(function(row, index) {
+    if (!row[0]) return;
+    const job = {
+      id: String(row[0]),
+      name: String(row[1] || ""),
+      ulp: String(row[2] || ""),
+      date: sheetDateToInput(row[3]),
+      status: String(row[4] || "")
+    };
+    if (!isValidJob(job) || ids.has(job.id)) {
+      throw new Error("Data pada baris " + (index + 2) + ' di tab "' + SHEETS_TAB_NAME + '" tidak valid.');
+    }
+    ids.add(job.id);
+    jobs.push(job);
+  });
+  return { hasHeader: true, jobs: jobs };
+}
+
+async function readGoogleSheet(token, spreadsheetId) {
+  await ensureGoogleSheet(token, spreadsheetId);
+  const result = await googleSheetsRequest(
+    googleValuesUrl(spreadsheetId, "A:E") + "?valueRenderOption=UNFORMATTED_VALUE",
+    token,
+    { method: "GET" }
+  );
+  const values = result.values || [];
+  return { values: values, parsed: parseGoogleSheetRows(values) };
+}
+
+async function writeGoogleSheetJobs(token, spreadsheetId, jobs, oldRowCount) {
+  const values = [SHEETS_HEADERS].concat(sortedJobs(jobs).map(function(job) {
+    return [job.id, job.name, job.ulp, job.date, job.status];
+  }));
+  await googleSheetsRequest(
+    googleValuesUrl(spreadsheetId, "A1:E" + values.length) + "?valueInputOption=RAW",
+    token,
+    { method: "PUT", body: JSON.stringify({ values: values }) }
+  );
+  if (oldRowCount > values.length) {
+    await googleSheetsRequest(
+      googleValuesUrl(spreadsheetId, "A" + (values.length + 1) + ":E" + oldRowCount) + ":clear",
+      token,
+      { method: "POST", body: JSON.stringify({}) }
+    );
+  }
+}
+
+async function writeGoogleJob(token, job, operation) {
+  const spreadsheetId = state.settings.google.spreadsheetId;
+  const sheet = await readGoogleSheet(token, spreadsheetId);
+  let remoteJobs = sheet.parsed.jobs;
+  if (operation === "create" && !remoteJobs.length && state.jobs.length &&
+      !window.confirm('Spreadsheet masih kosong. Kirim data lokal ke tab "' + SHEETS_TAB_NAME + '"?')) {
+    throw new Error("Penyimpanan data lokal ke spreadsheet dibatalkan.");
+  }
+  if (!sheet.parsed.hasHeader) {
+    if (operation !== "create") {
+      throw new Error("Sheet belum berisi data. Sinkronkan dahulu sebelum mengubah pekerjaan.");
+    }
+    remoteJobs = state.jobs;
+    await writeGoogleSheetJobs(token, spreadsheetId, remoteJobs, 0);
+  } else if (operation === "create" && !remoteJobs.length && state.jobs.length) {
+    remoteJobs = state.jobs;
+    await writeGoogleSheetJobs(token, spreadsheetId, remoteJobs, sheet.values.length);
+  }
+  if (operation === "create") {
+    await googleSheetsRequest(
+      googleValuesUrl(spreadsheetId, "A:E", ":append") +
+        "?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+      token,
+      {
+        method: "POST",
+        body: JSON.stringify({ values: [[job.id, job.name, job.ulp, job.date, job.status]] })
+      }
+    );
+    return remoteJobs.concat([job]);
+  }
+  const rowIndex = sheet.values.findIndex(function(row, index) {
+    return index > 0 && String(row[0]) === job.id;
+  });
+  if (rowIndex < 0) {
+    throw new Error("Pekerjaan tidak ditemukan di spreadsheet. Sinkronkan data dahulu.");
+  }
+  const sheetRow = rowIndex + 1;
+  if (operation === "update") {
+    await googleSheetsRequest(
+      googleValuesUrl(spreadsheetId, "A" + sheetRow + ":E" + sheetRow) + "?valueInputOption=RAW",
+      token,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          values: [[job.id, job.name, job.ulp, job.date, job.status]]
+        })
+      }
+    );
+    return remoteJobs.map(function(existing) { return existing.id === job.id ? job : existing; });
+  } else {
+    await googleSheetsRequest(
+      googleValuesUrl(spreadsheetId, "A" + sheetRow + ":E" + sheetRow) + ":clear",
+      token,
+      { method: "POST", body: JSON.stringify({}) }
+    );
+    return remoteJobs.filter(function(existing) { return existing.id !== job.id; });
+  }
+}
+
+async function syncFromGoogleSheet() {
+  if (!hasGoogleConfiguration(state.settings.google)) {
+    showToast("Isi dan simpan Google OAuth Client ID serta Spreadsheet ID di Pengaturan.", "error");
+    return;
+  }
+  const button = document.querySelector("[data-sync-google]");
+  if (button) button.disabled = true;
+  setSheetStatus("Menghubungkan dan membaca spreadsheet…", false);
+  try {
+    const token = await requestGoogleAccessToken(state.settings.google.clientId);
+    const spreadsheetId = state.settings.google.spreadsheetId;
+    const sheet = await readGoogleSheet(token, spreadsheetId);
+    if (!sheet.parsed.jobs.length) {
+      if (state.jobs.length && !window.confirm(
+        'Spreadsheet masih kosong. Kirim data lokal ke tab "' + SHEETS_TAB_NAME + '"?'
+      )) {
+        throw new Error("Sinkronisasi dibatalkan; data spreadsheet tidak diubah.");
+      }
+      await writeGoogleSheetJobs(token, spreadsheetId, state.jobs, sheet.values.length);
+      const nextState = { jobs: state.jobs, settings: state.settings };
+      if (!persist(nextState)) return;
+      renderAll();
+      setSheetStatus("Spreadsheet siap dan tersinkron.", false);
+      showToast("Tab Pekerjaan sudah siap di Google Sheets.");
+      return;
+    }
+    if (state.jobs.length && JSON.stringify(sortedJobs(state.jobs)) !==
+        JSON.stringify(sortedJobs(sheet.parsed.jobs)) &&
+        !window.confirm("Data di browser akan diganti dengan data dari Google Sheets. Lanjutkan?")) {
+      throw new Error("Sinkronisasi dibatalkan; data browser tidak diubah.");
+    }
+    const nextState = { jobs: sheet.parsed.jobs, settings: state.settings };
+    if (!persist(nextState)) return;
+    renderAll();
+    setSheetStatus("Data berhasil dimuat dari Google Sheets.", false);
+    showToast("Data berhasil disinkronkan dari Google Sheets.");
+  } catch (error) {
+    console.error("Sinkronisasi Google Sheets gagal:", error);
+    setSheetStatus("Sinkronisasi gagal: " + error.message, true);
+    showToast("Sinkronisasi gagal: " + error.message, "error");
+  } finally {
+    if (button) button.disabled = !hasGoogleConfiguration(state.settings.google);
+  }
+}
+
+async function clearGoogleSheet(token) {
+  const spreadsheetId = state.settings.google.spreadsheetId;
+  const sheet = await readGoogleSheet(token, spreadsheetId);
+  if (!sheet.parsed.hasHeader || !sheet.values.length) return;
+  if (sheet.values.length > 1) {
+    await googleSheetsRequest(
+      googleValuesUrl(spreadsheetId, "A2:E" + sheet.values.length) + ":clear",
+      token,
+      { method: "POST", body: JSON.stringify({}) }
+    );
   }
 }
 
@@ -350,7 +708,7 @@ function closeJobDialog() {
   dialogOpener = null;
 }
 
-function saveJob(event) {
+async function saveJob(event) {
   event.preventDefault();
   const form = event.currentTarget;
   if (!form.reportValidity()) return;
@@ -368,22 +726,67 @@ function saveJob(event) {
     showToast("Nama pekerjaan wajib diisi.", "error");
     return;
   }
-  const nextJobs = id
+  let nextJobs = id
     ? state.jobs.map(function(existing) { return existing.id === id ? job : existing; })
     : state.jobs.concat([job]);
-  if (!persist({ jobs: nextJobs, settings: state.settings })) return;
-  closeJobDialog();
-  renderAll();
-  showToast(id ? "Perubahan pekerjaan disimpan." : "Pekerjaan berhasil ditambahkan.");
+  const cloudConfigured = hasGoogleConfiguration(state.settings.google);
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
+  try {
+    if (cloudConfigured) {
+      const token = await requestGoogleAccessToken(state.settings.google.clientId);
+      nextJobs = await writeGoogleJob(token, job, id ? "update" : "create");
+    }
+    const nextState = { jobs: nextJobs, settings: state.settings };
+    if (!persist(nextState)) {
+      if (cloudConfigured) {
+        state = nextState;
+        renderAll();
+        showToast("Spreadsheet tersimpan, tetapi cache browser gagal disimpan.", "error");
+      }
+      return;
+    }
+    closeJobDialog();
+    renderAll();
+    showToast(id ? "Perubahan pekerjaan disimpan." : "Pekerjaan berhasil ditambahkan.");
+    if (cloudConfigured) setSheetStatus("Perubahan pekerjaan tersimpan di Google Sheets.", false);
+  } catch (error) {
+    console.error("Gagal menyimpan pekerjaan ke Google Sheets:", error);
+    setSheetStatus("Gagal menyimpan ke Google Sheets: " + error.message, true);
+    showToast("Pekerjaan tidak disimpan: " + error.message, "error");
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
 }
 
-function deleteJob(id) {
+async function deleteJob(id) {
   const job = state.jobs.find(function(item) { return item.id === id; });
   if (!job || !window.confirm('Hapus pekerjaan "' + job.name + '"?')) return;
-  const nextJobs = state.jobs.filter(function(item) { return item.id !== id; });
-  if (!persist({ jobs: nextJobs, settings: state.settings })) return;
+  let nextJobs = state.jobs.filter(function(item) { return item.id !== id; });
+  const cloudConfigured = hasGoogleConfiguration(state.settings.google);
+  try {
+    if (cloudConfigured) {
+      const token = await requestGoogleAccessToken(state.settings.google.clientId);
+      nextJobs = await writeGoogleJob(token, job, "delete");
+    }
+  } catch (error) {
+    console.error("Gagal menghapus pekerjaan dari Google Sheets:", error);
+    setSheetStatus("Gagal menghapus dari Google Sheets: " + error.message, true);
+    showToast("Pekerjaan tidak dihapus: " + error.message, "error");
+    return;
+  }
+  const nextState = { jobs: nextJobs, settings: state.settings };
+  if (!persist(nextState)) {
+    if (cloudConfigured) {
+      state = nextState;
+      renderAll();
+      showToast("Pekerjaan terhapus di spreadsheet, tetapi cache browser gagal disimpan.", "error");
+    }
+    return;
+  }
   renderAll();
   showToast("Pekerjaan dihapus.");
+  if (cloudConfigured) setSheetStatus("Perubahan pekerjaan tersimpan di Google Sheets.", false);
 }
 
 function downloadBackup() {
@@ -411,7 +814,7 @@ function restoreBackup(file) {
         throw new Error("Format file cadangan tidak sesuai.");
       }
       if (!window.confirm("Pulihkan cadangan? Data saat ini akan diganti.")) return;
-      if (persist({ jobs: backup.jobs, settings: backup.settings })) {
+      if (persist({ jobs: backup.jobs, settings: normalizeSettings(backup.settings) })) {
         renderAll();
         showToast("Cadangan berhasil dipulihkan.");
       }
@@ -429,8 +832,25 @@ function restoreBackup(file) {
 function renderSettings() {
   const name = document.getElementById("adminName");
   const count = document.getElementById("settingsJobCount");
+  const clientId = document.getElementById("googleClientId");
+  const spreadsheetId = document.getElementById("googleSpreadsheetId");
+  const disconnectButton = document.getElementById("disconnectGoogle");
+  const configured = hasGoogleConfiguration(state.settings.google);
+  const googleReady = window.google && window.google.accounts && window.google.accounts.oauth2;
   if (name) name.value = state.settings.adminName;
   if (count) count.textContent = state.jobs.length;
+  if (clientId) clientId.value = state.settings.google.clientId;
+  if (spreadsheetId) spreadsheetId.value = state.settings.google.spreadsheetId;
+  document.querySelectorAll("[data-sync-google]").forEach(function(button) {
+    button.disabled = !configured || !googleReady;
+  });
+  if (disconnectButton) disconnectButton.disabled = !configured;
+  const status = document.getElementById("sheetSyncStatus");
+  if (status) {
+    setSheetStatus(sheetStatusMessage || (configured
+      ? "Konfigurasi tersimpan. Klik Sinkron untuk memuat data terbaru."
+      : "Belum terhubung. Data tersimpan di browser ini."), sheetStatusError);
+  }
   document.querySelectorAll(".user").forEach(function(element) {
     element.textContent = state.settings.adminName;
   });
@@ -504,6 +924,9 @@ function initializePage() {
   });
   const exportButton = document.getElementById("exportCsv");
   if (exportButton) exportButton.addEventListener("click", exportCsv);
+  document.querySelectorAll("[data-sync-google]").forEach(function(button) {
+    button.addEventListener("click", syncFromGoogleSheet);
+  });
 
   const settingsForm = document.getElementById("settingsForm");
   if (settingsForm) settingsForm.addEventListener("submit", function(event) {
@@ -513,9 +936,70 @@ function initializePage() {
       showToast("Nama pengguna tidak boleh kosong.", "error");
       return;
     }
-    if (persist({ jobs: state.jobs, settings: { adminName: adminName } })) {
+    if (persist({
+      jobs: state.jobs,
+      settings: Object.assign({}, state.settings, { adminName: adminName })
+    })) {
       renderSettings();
       showToast("Pengaturan berhasil disimpan.");
+    }
+  });
+  const googleSettingsForm = document.getElementById("googleSettingsForm");
+  if (googleSettingsForm) googleSettingsForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+    const clientId = document.getElementById("googleClientId").value.trim();
+    const spreadsheetId = normalizeSpreadsheetId(
+      document.getElementById("googleSpreadsheetId").value
+    );
+    if (!clientId.endsWith(".apps.googleusercontent.com")) {
+      showToast("Masukkan OAuth Client ID Web yang valid.", "error");
+      return;
+    }
+    if (!/^[A-Za-z0-9_-]+$/.test(spreadsheetId)) {
+      showToast("Masukkan URL atau ID Google Spreadsheet yang valid.", "error");
+      return;
+    }
+    const nextState = {
+      jobs: state.jobs,
+      settings: Object.assign({}, state.settings, {
+        google: { clientId: clientId, spreadsheetId: spreadsheetId }
+      })
+    };
+    if (!persist(nextState)) return;
+    googleAccessToken = "";
+    googleAccessTokenExpiresAt = 0;
+    sheetStatusMessage = "";
+    sheetStatusError = false;
+    renderSettings();
+    setSheetStatus("Memuat koneksi Google…", false);
+    loadGoogleIdentity().then(function() {
+      renderSettings();
+      setSheetStatus("Google siap. Tekan Sinkron untuk memuat spreadsheet.", false);
+      showToast("Konfigurasi tersimpan. Tekan Sinkron untuk memuat data.");
+    }).catch(function(error) {
+      console.error("Google Identity Services gagal dimuat:", error);
+      setSheetStatus(error.message, true);
+      showToast(error.message, "error");
+    });
+  });
+  const disconnectGoogle = document.getElementById("disconnectGoogle");
+  if (disconnectGoogle) disconnectGoogle.addEventListener("click", function() {
+    if (!hasGoogleConfiguration(state.settings.google)) return;
+    if (!window.confirm("Putuskan spreadsheet dari browser ini? Data di spreadsheet tidak dihapus.")) return;
+    googleAccessToken = "";
+    googleAccessTokenExpiresAt = 0;
+    const nextState = {
+      jobs: state.jobs,
+      settings: Object.assign({}, state.settings, {
+        google: { clientId: "", spreadsheetId: "" }
+      })
+    };
+    if (persist(nextState)) {
+      sheetStatusMessage = "";
+      sheetStatusError = false;
+      setSheetStatus("Koneksi spreadsheet diputus. Data spreadsheet tetap ada.", false);
+      renderAll();
+      showToast("Spreadsheet diputus dari browser ini.");
     }
   });
   const backupButton = document.getElementById("backupData");
@@ -526,16 +1010,35 @@ function initializePage() {
     restoreInput.value = "";
   });
   const clearButton = document.getElementById("clearData");
-  if (clearButton) clearButton.addEventListener("click", function() {
+  if (clearButton) clearButton.addEventListener("click", async function() {
     if (!state.jobs.length) {
       showToast("Belum ada data pekerjaan untuk dihapus.", "error");
       return;
     }
     if (!window.confirm("Hapus semua data pekerjaan dari browser ini? Tindakan ini tidak dapat dibatalkan.")) return;
-    if (persist({ jobs: [], settings: state.settings })) {
-      renderAll();
-      showToast("Semua data pekerjaan dihapus.");
+    const cloudConfigured = hasGoogleConfiguration(state.settings.google);
+    try {
+      if (cloudConfigured) {
+        const token = await requestGoogleAccessToken(state.settings.google.clientId);
+        await clearGoogleSheet(token);
+      }
+    } catch (error) {
+      console.error("Gagal menghapus data dari Google Sheets:", error);
+      setSheetStatus("Gagal menghapus dari Google Sheets: " + error.message, true);
+      showToast("Data tidak dihapus: " + error.message, "error");
+      return;
     }
+    const nextState = { jobs: [], settings: state.settings };
+    if (!persist(nextState)) {
+      if (cloudConfigured) {
+        state = nextState;
+        renderAll();
+        showToast("Data terhapus di spreadsheet, tetapi cache browser gagal disimpan.", "error");
+      }
+      return;
+    }
+    renderAll();
+    showToast("Semua data pekerjaan dihapus.");
   });
   window.addEventListener("storage", function(event) {
     if (event.key !== STORAGE_KEY) return;
@@ -549,6 +1052,14 @@ function initializePage() {
     }
   });
   renderAll();
+  if (hasGoogleConfiguration(state.settings.google)) {
+    loadGoogleIdentity().then(function() {
+      renderSettings();
+    }).catch(function(error) {
+      console.error("Google Identity Services gagal dimuat:", error);
+      setSheetStatus(error.message, true);
+    });
+  }
 }
 
 initializePage();

@@ -8,7 +8,7 @@
     <div class="menu-title">PENGATURAN</div><nav class="menu"><a href="pengaturan.html" class="active">⚙ Pengaturan</a></nav>
   </aside>
   <main class="main">
-    <header class="topbar"><h3>⚡ Sistem Monitoring Pekerjaan</h3><div class="user">ADMIN PLN</div></header>
+    <header class="topbar"><h3>⚡ Sistem Monitoring Pekerjaan</h3><button class="button button-outline button-small sync-trigger" data-sync-google type="button" disabled>↻ Sinkron</button><div class="user">ADMIN PLN</div></header>
     <section class="content">
       <div class="heading"><div><h1>Pengaturan</h1><p>Kelola profil tampilan dan cadangan data aplikasi</p></div><div class="date" data-date></div></div>
       <div class="settings-grid">
@@ -28,6 +28,29 @@
             <button class="button button-danger" id="clearData" type="button">Hapus Semua Pekerjaan</button>
           </div>
           <p class="storage-note">Simpan file cadangan secara berkala. Data browser ini tidak tersinkron otomatis ke perangkat lain.</p>
+        </section>
+        <section class="table-panel settings-card google-settings-card">
+          <div class="settings-icon">↔</div><h3>Database Google Sheets</h3>
+          <p class="muted">Spreadsheet menjadi data bersama antar komputer. Tekan tombol Sinkron di bagian atas untuk memuat data terbaru; perubahan pekerjaan akan disimpan ke spreadsheet.</p>
+          <form id="googleSettingsForm" class="google-settings-form">
+            <label class="form-field"><span>OAuth Client ID (Web)</span><input id="googleClientId" class="field-control" type="text" autocomplete="off" placeholder="contoh.apps.googleusercontent.com" required></label>
+            <label class="form-field"><span>URL atau ID Google Spreadsheet</span><input id="googleSpreadsheetId" class="field-control" type="text" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/..." required></label>
+            <div class="google-connection-actions">
+              <button class="button button-primary" type="submit">Simpan Koneksi</button>
+              <button class="button button-outline" id="disconnectGoogle" type="button" disabled>Putuskan</button>
+            </div>
+          </form>
+          <p class="sync-status" id="sheetSyncStatus" role="status" aria-live="polite">Belum terhubung. Data tersimpan di browser ini.</p>
+          <details class="setup-details">
+            <summary>Cara mendapatkan OAuth Client ID</summary>
+            <ol>
+              <li>Di Google Cloud Console, aktifkan Google Sheets API.</li>
+              <li>Atur layar persetujuan OAuth dan buat OAuth Client ID jenis Web application.</li>
+              <li>Tambahkan origin situs ini ke Authorized JavaScript origins, tanpa path. Untuk uji lokal gunakan localhost; <code>file://</code> tidak didukung.</li>
+              <li>Pastikan akun Google Anda punya akses Editor ke spreadsheet.</li>
+            </ol>
+          </details>
+          <p class="storage-note">Data disimpan pada tab <strong>Pekerjaan</strong> dengan kolom ID, Nama Pekerjaan, ULP, Tanggal, Status. Jika tab belum ada, aplikasi membuatnya. Token Google hanya disimpan sementara di memori halaman.</p>
         </section>
       </div>
     </section><div class="footer">© 2026 PLN UP3 Kudus | Dashboard Latihan</div>
