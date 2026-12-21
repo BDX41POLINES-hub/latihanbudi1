@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Monitoring Pekerjaan PLN UP3 Kudus</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">PLN <span>UP3 KUDUS</span></div>
+    <div class="menu-title">MENU UTAMA</div>
+    <nav class="menu">
+      <a href="dashboard.html" class="active">▦ Dashboard</a>
+      <a href="data-pekerjaan.html">▤ Data Pekerjaan</a>
+      <a href="rekap-pekerjaan.html">▥ Rekap Pekerjaan</a>
+      <a href="laporan.html">▧ Laporan</a>
+    </nav>
+    <div class="menu-title">PENGATURAN</div>
+    <nav class="menu"><a href="pengaturan.html">⚙ Pengaturan</a></nav>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <h3>⚡ Sistem Monitoring Pekerjaan</h3>
+      <div class="user">ADMIN PLN</div>
+    </header>
+    <section class="content">
+      <div class="heading">
+        <div><h1>Dashboard Monitoring</h1><p>Monitoring pekerjaan distribusi PLN UP3 Kudus</p></div>
+        <div class="date" data-date></div>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="card-label">Total Pekerjaan</div><div class="card-value blue">0</div><div class="card-note">● Data pekerjaan</div></div>
+        <div class="card"><div class="card-label">Pekerjaan Selesai</div><div class="card-value green">0</div><div class="card-note">● Sudah selesai</div></div>
+        <div class="card"><div class="card-label">Dalam Proses</div><div class="card-value orange">0</div><div class="card-note">● Sedang dikerjakan</div></div>
+        <div class="card"><div class="card-label">Belum Dikerjakan</div><div class="card-value purple">0</div><div class="card-note">● Menunggu pelaksanaan</div></div>
+      </div>
+      <div class="panels">
+        <div class="panel">
+          <h3>Jumlah Pekerjaan per ULP</h3>
+          <div class="bar-row"><span>Kudus Kota</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
+          <div class="bar-row"><span>Juwana</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
+          <div class="bar-row"><span>Jepara</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
+          <div class="bar-row"><span>Pati</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
+        </div>
+        <div class="panel">
+          <h3>Status Pekerjaan</h3>
+          <div class="donut-wrap">
+            <div class="donut"></div>
+            <div class="legend">
+              <div><span class="dot" style="background:#2563eb"></span>Selesai</div>
+              <div><span class="dot" style="background:#16a34a"></span>Proses</div>
+              <div><span class="dot" style="background:#f59e0b"></span>Belum</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="table-panel">
+        <div class="table-head"><h3>Data Pekerjaan Terbaru</h3><input class="search" id="cari" type="text" placeholder="Cari pekerjaan / ULP..." oninput="filterTable()"></div>
+        <table id="tabel">
+          <thead><tr><th>No</th><th>Nama Pekerjaan</th><th>ULP</th><th>Tanggal</th><th>Status</th></tr></thead>
+          <tbody><tr class="empty-state"><td colspan="5">Belum ada data pekerjaan.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <div class="footer">© 2026 PLN UP3 Kudus | Dashboard Latihan</div>
+  </main>
+</div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

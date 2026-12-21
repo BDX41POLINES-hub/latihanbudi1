@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Pekerjaan - PLN UP3 Kudus</title><link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><div class="app">
+  <aside class="sidebar">
+    <div class="logo">PLN <span>UP3 KUDUS</span></div><div class="menu-title">MENU UTAMA</div>
+    <nav class="menu">
+      <a href="dashboard.html">▦ Dashboard</a><a href="data-pekerjaan.html" class="active">▤ Data Pekerjaan</a>
+      <a href="rekap-pekerjaan.html">▥ Rekap Pekerjaan</a><a href="laporan.html">▧ Laporan</a>
+    </nav><div class="menu-title">PENGATURAN</div><nav class="menu"><a href="pengaturan.html">⚙ Pengaturan</a></nav>
+  </aside>
+  <main class="main">
+    <header class="topbar"><h3>⚡ Sistem Monitoring Pekerjaan</h3><div class="user">ADMIN PLN</div></header>
+    <section class="content">
+      <div class="heading"><div><h1>Data Pekerjaan</h1><p>Kelola data pekerjaan distribusi PLN UP3 Kudus</p></div><div class="date" data-date></div></div>
+      <div class="table-panel">
+        <div class="table-head"><h3>Daftar Pekerjaan</h3><input class="search" id="cari" type="text" placeholder="Cari pekerjaan / ULP..." oninput="filterTable()"></div>
+        <table id="tabel"><thead><tr><th>No</th><th>Nama Pekerjaan</th><th>ULP</th><th>Tanggal</th><th>Status</th></tr></thead><tbody><tr class="empty-state"><td colspan="5">Belum ada data pekerjaan.</td></tr></tbody></table>
+      </div>
+    </section><div class="footer">© 2026 PLN UP3 Kudus | Dashboard Latihan</div>
+  </main>
+</div><script src="../assets/app.js"></script></body></html>
