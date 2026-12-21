@@ -5,6 +5,7 @@ const SHEETS_TAB_NAME = "Pekerjaan";
 const SHEETS_HEADERS = ["ID", "Nama Pekerjaan", "ULP", "Tanggal", "Status"];
 const GOOGLE_IDENTITY_SCRIPT = "https://accounts.google.com/gsi/client";
 const SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets/";
+const DEFAULT_SPREADSHEET_ID = "1NcNgVxnwbjHVRYg9UxqDrFiRRDqJFT9BDUfkoMdqaV8";
 const EMPTY_STATE = {
   jobs: [],
   settings: {
@@ -840,7 +841,9 @@ function renderSettings() {
   if (name) name.value = state.settings.adminName;
   if (count) count.textContent = state.jobs.length;
   if (clientId) clientId.value = state.settings.google.clientId;
-  if (spreadsheetId) spreadsheetId.value = state.settings.google.spreadsheetId;
+  if (spreadsheetId) {
+    spreadsheetId.value = state.settings.google.spreadsheetId || DEFAULT_SPREADSHEET_ID;
+  }
   document.querySelectorAll("[data-sync-google]").forEach(function(button) {
     button.disabled = !configured || !googleReady;
   });
