@@ -37,8 +37,8 @@ body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
 .track{height:12px;background:#eaf0f7;border-radius:20px;overflow:hidden}
 .bar{height:100%;border-radius:20px;background:#2684dc}
 .donut-wrap{display:flex;align-items:center;justify-content:center;gap:25px;min-height:160px}
-.donut{width:145px;height:145px;border-radius:50%;background:conic-gradient(#2563eb 0 55%,#16a34a 55% 78%,#f59e0b 78% 100%);position:relative}
-.donut:after{content:"24";position:absolute;inset:24px;background:white;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:bold}
+.donut{width:145px;height:145px;border-radius:50%;background:conic-gradient(#e2e8f0 0 100%);position:relative}
+.donut:after{content:"0";position:absolute;inset:24px;background:white;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:bold}
 .legend{font-size:12px;line-height:2.3;color:#64748b}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 .table-panel{background:white;padding:22px;border-radius:13px;border:1px solid #e7edf4}
@@ -48,6 +48,7 @@ body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;background:#f8fafc;color:#64748b;font-weight:600;padding:14px 12px}
 td{padding:15px 12px;border-bottom:1px solid #edf1f5}
+.empty-state td{text-align:center;color:#64748b}
 .status{padding:6px 10px;border-radius:20px;font-size:11px;font-weight:bold}
 .done{background:#dcfce7;color:#15803d}
 .process{background:#fef3c7;color:#b45309}
@@ -91,22 +92,22 @@ td{padding:15px 12px;border-bottom:1px solid #edf1f5}
       <div class="cards">
         <div class="card">
           <div class="card-label">Total Pekerjaan</div>
-          <div class="card-value blue">267</div>
+          <div class="card-value blue">0</div>
           <div class="card-note">● Data pekerjaan</div>
         </div>
         <div class="card">
           <div class="card-label">Pekerjaan Selesai</div>
-          <div class="card-value green">215</div>
+          <div class="card-value green">0</div>
           <div class="card-note">● Sudah selesai</div>
         </div>
         <div class="card">
           <div class="card-label">Dalam Proses</div>
-          <div class="card-value orange">32</div>
+          <div class="card-value orange">0</div>
           <div class="card-note">● Sedang dikerjakan</div>
         </div>
         <div class="card">
           <div class="card-label">Belum Dikerjakan</div>
-          <div class="card-value purple">20</div>
+          <div class="card-value purple">0</div>
           <div class="card-note">● Menunggu pelaksanaan</div>
         </div>
       </div>
@@ -114,10 +115,10 @@ td{padding:15px 12px;border-bottom:1px solid #edf1f5}
       <div class="panels">
         <div class="panel">
           <h3>Jumlah Pekerjaan per ULP</h3>
-          <div class="bar-row"><span>Kudus Kota</span><div class="track"><div class="bar" style="width:90%"></div></div><b>90</b></div>
-          <div class="bar-row"><span>Juwana</span><div class="track"><div class="bar" style="width:75%"></div></div><b>75</b></div>
-          <div class="bar-row"><span>Jepara</span><div class="track"><div class="bar" style="width:55%"></div></div><b>55</b></div>
-          <div class="bar-row"><span>Pati</span><div class="track"><div class="bar" style="width:47%"></div></div><b>47</b></div>
+          <div class="bar-row"><span>Kudus Kota</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
+          <div class="bar-row"><span>Juwana</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
+          <div class="bar-row"><span>Jepara</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
+          <div class="bar-row"><span>Pati</span><div class="track"><div class="bar" style="width:0%"></div></div><b>0</b></div>
         </div>
         <div class="panel">
           <h3>Status Pekerjaan</h3>
@@ -142,11 +143,7 @@ td{padding:15px 12px;border-bottom:1px solid #edf1f5}
             <tr><th>No</th><th>Nama Pekerjaan</th><th>ULP</th><th>Tanggal</th><th>Status</th></tr>
           </thead>
           <tbody>
-            <tr><td>1</td><td>Pemeliharaan Jaringan JTM</td><td>Kudus Kota</td><td>21/12/2026</td><td><span class="status done">Selesai</span></td></tr>
-            <tr><td>2</td><td>Penggantian Trafo</td><td>Juwana</td><td>21/12/2026</td><td><span class="status process">Proses</span></td></tr>
-            <tr><td>3</td><td>Inspeksi Jaringan</td><td>Jepara</td><td>20/12/2026</td><td><span class="status done">Selesai</span></td></tr>
-            <tr><td>4</td><td>Perbaikan Gardu Distribusi</td><td>Pati</td><td>20/12/2026</td><td><span class="status process">Proses</span></td></tr>
-            <tr><td>5</td><td>Pemeliharaan PHBTR</td><td>Kudus Kota</td><td>19/12/2026</td><td><span class="status process">Proses</span></td></tr>
+            <tr class="empty-state"><td colspan="5">Belum ada data pekerjaan.</td></tr>
           </tbody>
         </table>
       </div>
@@ -164,6 +161,7 @@ document.getElementById("tanggal").textContent =
 function filterTable(){
   const q=document.getElementById("cari").value.toLowerCase();
   document.querySelectorAll("#tabel tbody tr").forEach(row=>{
+    if(row.classList.contains("empty-state")) return;
     row.style.display=row.innerText.toLowerCase().includes(q)?"":"none";
   });
 }
